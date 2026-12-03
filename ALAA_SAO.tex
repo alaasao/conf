@@ -1,0 +1,114 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\setlength{\parindent}{0pt}
+\title{Prediction du prix journalier des logements Airbnb a New York}
+\author{ALAA SAO}
+\date{\today}
+\begin{document}
+\maketitle
+
+\section{Donnees et analyse exploratoire}
+Le jeu contient 48895 observations et 16 colonnes.
+Le filtrage conserve 48630 lignes (99.46\%).
+Le prix median est 105.00\$, la moyenne est
+141.31\$ et le 95e percentile est 350.00\$.
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule Colonne & Valeurs manquantes \\
+\midrule
+last\_review & 20.38\% \\
+reviews\_per\_month & 20.38\% \\
+host\_name & 0.04\% \\
+name & 0.03\% \\
+neighbourhood\_group & 0.00\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule Attribut & Moyenne & Mediane & Ecart-type \\
+\midrule
+price & 141.31 & 105.00 & 116.74 \\
+latitude & 40.73 & 40.72 & 0.05 \\
+longitude & -73.95 & -73.96 & 0.05 \\
+minimum\_nights & 6.78 & 3.00 & 16.12 \\
+number\_of\_reviews & 23.36 & 5.00 & 44.64 \\
+reviews\_per\_month & 1.38 & 0.72 & 1.68 \\
+calculated\_host\_listings\_count & 7.16 & 1.00 & 33.03 \\
+availability\_365 & 112.39 & 44.00 & 131.40 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.47\textwidth]{resultats/figures/distributions.png}
+\includegraphics[width=.47\textwidth]{resultats/figures/correlation.png}
+\caption{Distributions et matrice de correlation.}
+\end{figure}
+
+\section{Pretraitement}
+Les prix sont compris entre 10 et 1000 dollars, les durees entre 1 et 365 nuits,
+et les coordonnees sont restreintes a la region de New York.
+Les variables numeriques sont imputees par la mediane puis normalisees.
+Les categories sont imputees par le mode et encodees en indicatrices.
+Le nom du logement est traite par TF-IDF, reduit a 32 composantes par TruncatedSVD,
+puis normalise. La cible est transformee par log(1+y).
+
+\section{Comparaison des modeles}
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule Modele & MAE (\$) & RMSE (\$) & R2 \\
+\midrule
+HistGradientBoosting & 43.50 & 82.71 & 0.4744 \\
+RandomForest & 43.62 & 83.24 & 0.4676 \\
+ExtraTrees & 43.84 & 84.44 & 0.4522 \\
+LinearRegression & 46.99 & 88.83 & 0.3937 \\
+Ridge & 46.92 & 88.84 & 0.3935 \\
+GradientBoosting & 45.78 & 88.99 & 0.3915 \\
+ElasticNet & 47.28 & 89.45 & 0.3852 \\
+Lasso & 47.59 & 89.95 & 0.3783 \\
+SVR & 50.72 & 90.69 & 0.3680 \\
+KNN & 51.32 & 91.81 & 0.3524 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Le meilleur modele initial est HistGradientBoosting.
+Les hyperparametres optimaux sont : max\_leaf\_nodes=63, max\_iter=120, learning\_rate=0.08, l2\_regularization=5.0.
+
+\section{Validation}
+Sur le jeu test, MAE = 43.16\$,
+RMSE = 82.40\$ et R2 = 0.4783.
+Sur l'ensemble d'entrainement, MAE = 38.56\$,
+RMSE = 76.32\$ et R2 = 0.5794.
+La validation croisee a trois plis donne RMSE =
+87.74\$ (+/- 1.85\$)
+et R2 = 0.4399
+(+/- 0.0098). Le ratio RMSE(test)/RMSE(train) est
+1.08.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.47\textwidth]{resultats/figures/predictions_reelles.png}
+\includegraphics[width=.47\textwidth]{resultats/figures/residus.png}
+\caption{Predictions reelles et residus.}
+\end{figure}
+
+\section{Caracteristiques importantes et inference}
+\begin{figure}[h]
+\centering
+\includegraphics[width=.47\textwidth]{resultats/figures/importances.png}
+\includegraphics[width=.47\textwidth]{resultats/figures/structure_modele.png}
+\caption{Importance des variables et dependance geographique.}
+\end{figure}
+La fonction predict\_price() accepte les onze caracteristiques avec des valeurs
+par defaut. La commande python3 ALAA\_SAO.py --demo recharge le modele optimal
+sauvegarde sans reentraInement.
+\end{document}
